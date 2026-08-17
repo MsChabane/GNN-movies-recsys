@@ -1,0 +1,102 @@
+
+stages:
+
+  data_ingestion:
+    cmd: python -m src.pipelines.data_ingestion_pipeline
+    deps:
+      - src/pipelines/data_ingestion_pipeline.py
+      - src/components/data_ingestion.py
+    params:
+      - data_ingestion.dataset_url
+      - data_ingestion.raw_data_dir
+      - data_ingestion.extracted_folder
+    outs:
+      - data/raw/ml-100k
+
+  preprocessing:
+    cmd: python -m src.pipelines.preprocessing_pipeline
+    deps:
+      - src/pipelines/preprocessing_pipeline.py
+      - src/components/data_preprocessing.py
+      - data/raw/ml-100k
+    params:
+      - preprocessing.raw_data_dir
+      - preprocessing.preprocessed_dir
+      - preprocessing.mappings_dir
+      - preprocessing.train_file
+      - preprocessing.test_file
+      - preprocessing.items_file
+      - preprocessing.rating_threshold
+    outs:
+      - data/preprocessed
+      - artifacts/mappings
+
+  training:
+    cmd: python -m src.pipelines.training_pipeline
+    deps:
+      - src/pipelines/training_pipeline.py
+      - src/components/trainer.py
+      - src/components/model.py
+      - src/components/dataset.py
+      - src/components/evaluator.py
+      - data/preprocessed
+      - artifacts/mappings
+    params:
+      - training.embedding_dim
+      - training.num_layers
+      - training.learning_rate
+      - training.num_epochs
+      - training.batch_size
+      - training.reg_weight
+      - training.top_k
+      - training.eval_every
+      - training.patience
+      - training.seed
+    outs:
+      - artifacts/models
+      - artifacts/plots/training_curves.png
+    metrics:
+      - artifacts/metrics/metrics.json:
+          cache: false
+
+  testing:
+    cmd: python -m src.pipelines.testing_pipeline
+    deps:
+      - src/pipelines/testing_pipeline.py
+      - src/components/tester.py
+      - src/components/model.py
+      - src/components/evaluator.py
+      - artifacts/models
+      - artifacts/mappings
+      - data/preprocessed
+    params:
+      - testing.top_k_values
+      - testing.primary_top_k
+      - training.embedding_dim
+      - training.num_layers
+    outs:
+      - artifacts/test_results
+      - artifacts/plots/hit_rate_distribution.png
+      - artifacts/plots/hits_per_user.png
+      - artifacts/plots/metrics_at_k.png
+
+  inference:
+    cmd: python -m src.pipelines.inference_pipeline
+    deps:
+      - src/pipelines/inference_pipeline.py
+      - src/components/inference.py
+      - src/components/model.py
+      - artifacts/models
+      - artifacts/mappings
+      - artifacts/metrics/metrics.json
+      - artifacts/test_results
+      - data/preprocessed
+    params:
+      - inference.model_name
+      - inference.production_dir
+      - inference.promotion_thresholds
+      - inference.force_push
+      - training.embedding_dim
+      - training.num_layers
+    outs:
+      - production

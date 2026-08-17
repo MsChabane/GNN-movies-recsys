@@ -1,0 +1,6 @@
+{
+    "num_users": 943,
+    "num_movies": 1682,
+    "num_train_interactions": 49906,
+    "num_test_interactions": 5469
+}

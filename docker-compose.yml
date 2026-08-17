@@ -1,0 +1,40 @@
+
+services:
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    image: lightgcn-api:latest
+    container_name: lightgcn-api
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - lightgcn-net
+
+  streamlit:
+    build:
+      context: .
+      dockerfile: docker/streamlit/Dockerfile
+    image: lightgcn-streamlit:latest
+    container_name: lightgcn-streamlit
+    ports:
+      - "8501:8501"
+    environment:
+      - API_BASE=http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - lightgcn-net
+
+networks:
+  lightgcn-net:
+    driver: bridge

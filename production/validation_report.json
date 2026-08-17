@@ -1,0 +1,30 @@
+{
+    "passed": true,
+    "checks": [
+        {
+            "metric": "Recall@10",
+            "actual": 0.2311,
+            "required": 0.2,
+            "passed": true
+        },
+        {
+            "metric": "NDCG@10",
+            "actual": 0.215,
+            "required": 0.18,
+            "passed": true
+        },
+        {
+            "metric": "Hit Rate @10",
+            "actual": 0.2311,
+            "required": 0.2,
+            "passed": true
+        },
+        {
+            "metric": "% Users with Hit",
+            "actual": 73.1263,
+            "required": 60.0,
+            "passed": true
+        }
+    ],
+    "reasons": []
+}

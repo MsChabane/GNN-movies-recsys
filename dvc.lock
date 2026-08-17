@@ -1,0 +1,239 @@
+schema: '2.0'
+stages:
+  data_ingestion:
+    cmd: python -m src.pipelines.data_ingestion_pipeline
+    deps:
+    - path: src/components/data_ingestion.py
+      hash: md5
+      md5: 261db0dac8e5f056263c0c1d407c92f3
+      size: 1451
+    - path: src/pipelines/data_ingestion_pipeline.py
+      hash: md5
+      md5: 4d384205dd0034958120685455b314f0
+      size: 286
+    params:
+      params.yaml:
+        data_ingestion.dataset_url: 
+          https://files.grouplens.org/datasets/movielens/ml-100k.zip
+        data_ingestion.extracted_folder: ml-100k
+        data_ingestion.raw_data_dir: data/raw
+    outs:
+    - path: data/raw/ml-100k
+      hash: md5
+      md5: 33e3b98f41ab1289116f74de90b95a24.dir
+      size: 16100896
+      nfiles: 23
+  preprocessing:
+    cmd: python -m src.pipelines.preprocessing_pipeline
+    deps:
+    - path: data/raw/ml-100k
+      hash: md5
+      md5: 33e3b98f41ab1289116f74de90b95a24.dir
+      size: 16100896
+      nfiles: 23
+    - path: src/components/data_preprocessing.py
+      hash: md5
+      md5: 0d7fb69483a3cf3b2d0ce0b9cb60174b
+      size: 4657
+    - path: src/pipelines/preprocessing_pipeline.py
+      hash: md5
+      md5: cc2c1f5ca5d4ff38043930d294618b18
+      size: 297
+    params:
+      params.yaml:
+        preprocessing.items_file: u.item
+        preprocessing.mappings_dir: artifacts/mappings
+        preprocessing.preprocessed_dir: data/preprocessed
+        preprocessing.rating_threshold: 4
+        preprocessing.raw_data_dir: data/raw/ml-100k
+        preprocessing.test_file: ua.test
+        preprocessing.train_file: ua.base
+    outs:
+    - path: artifacts/mappings
+      hash: md5
+      md5: 88843116a7c8db317e403835573c8497.dir
+      size: 78614
+      nfiles: 6
+    - path: data/preprocessed
+      hash: md5
+      md5: 450da68da5f9628046e4aa0bd229d93b.dir
+      size: 1674874
+      nfiles: 4
+  training:
+    cmd: python -m src.pipelines.training_pipeline
+    deps:
+    - path: artifacts/mappings
+      hash: md5
+      md5: 88843116a7c8db317e403835573c8497.dir
+      size: 78614
+      nfiles: 6
+    - path: data/preprocessed
+      hash: md5
+      md5: 450da68da5f9628046e4aa0bd229d93b.dir
+      size: 1674874
+      nfiles: 4
+    - path: src/components/dataset.py
+      hash: md5
+      md5: d1c97c533a7017fb8c56e21b271df285
+      size: 850
+    - path: src/components/evaluator.py
+      hash: md5
+      md5: b70269246fcdb6993ae3d9251dab69e3
+      size: 1692
+    - path: src/components/model.py
+      hash: md5
+      md5: 063d2a531ab44170b33b3a75c926555c
+      size: 2498
+    - path: src/components/trainer.py
+      hash: md5
+      md5: e3153ddd925894b2623298d1ad3e5749
+      size: 6256
+    - path: src/pipelines/training_pipeline.py
+      hash: md5
+      md5: 86c441fd20608b876adc1c80e35391e6
+      size: 261
+    params:
+      params.yaml:
+        training.batch_size: 2048
+        training.embedding_dim: 64
+        training.eval_every: 10
+        training.learning_rate: 0.001
+        training.num_epochs: 200
+        training.num_layers: 3
+        training.patience: 30
+        training.reg_weight: 1e-05
+        training.seed: 42
+        training.top_k: 10
+    outs:
+    - path: artifacts/metrics/metrics.json
+      hash: md5
+      md5: 68908e5d310c148e6cf8aa607c96340c
+      size: 520
+    - path: artifacts/models
+      hash: md5
+      md5: c820b8dde944ac284966c47c199ba6a2.dir
+      size: 674261
+      nfiles: 1
+    - path: artifacts/plots/training_curves.png
+      hash: md5
+      md5: 0f1c69b70ac5e14e5b4d1e11286ee454
+      size: 109615
+  testing:
+    cmd: python -m src.pipelines.testing_pipeline
+    deps:
+    - path: artifacts/mappings
+      hash: md5
+      md5: 88843116a7c8db317e403835573c8497.dir
+      size: 78614
+      nfiles: 6
+    - path: artifacts/models
+      hash: md5
+      md5: c820b8dde944ac284966c47c199ba6a2.dir
+      size: 674261
+      nfiles: 1
+    - path: data/preprocessed
+      hash: md5
+      md5: 450da68da5f9628046e4aa0bd229d93b.dir
+      size: 1674874
+      nfiles: 4
+    - path: src/components/evaluator.py
+      hash: md5
+      md5: b70269246fcdb6993ae3d9251dab69e3
+      size: 1692
+    - path: src/components/model.py
+      hash: md5
+      md5: 063d2a531ab44170b33b3a75c926555c
+      size: 2498
+    - path: src/components/tester.py
+      hash: md5
+      md5: 464887c794dd14b8b1912f8c66236f7a
+      size: 9126
+    - path: src/pipelines/testing_pipeline.py
+      hash: md5
+      md5: aeeb9383821f2a75f6021f4dd0f8d0dc
+      size: 315
+    params:
+      params.yaml:
+        testing.primary_top_k: 10
+        testing.top_k_values:
+        - 5
+        - 10
+        - 20
+        - 50
+        training.embedding_dim: 64
+        training.num_layers: 3
+    outs:
+    - path: artifacts/plots/hit_rate_distribution.png
+      hash: md5
+      md5: 82e3e30b4f3361f35d6f0e6998206b74
+      size: 26703
+    - path: artifacts/plots/hits_per_user.png
+      hash: md5
+      md5: 7364d6a9d30d2e3051320916c532a3ba
+      size: 27759
+    - path: artifacts/plots/metrics_at_k.png
+      hash: md5
+      md5: 9bc410dab4e9b954864d133fa424ee55
+      size: 50929
+    - path: artifacts/test_results
+      hash: md5
+      md5: 2622c1468a34ac14b1bdf475bbc0e3e4.dir
+      size: 27097
+      nfiles: 2
+  inference:
+    cmd: python -m src.pipelines.inference_pipeline
+    deps:
+    - path: artifacts/mappings
+      hash: md5
+      md5: 88843116a7c8db317e403835573c8497.dir
+      size: 78614
+      nfiles: 6
+    - path: artifacts/metrics/metrics.json
+      hash: md5
+      md5: 68908e5d310c148e6cf8aa607c96340c
+      size: 520
+    - path: artifacts/models
+      hash: md5
+      md5: c820b8dde944ac284966c47c199ba6a2.dir
+      size: 674261
+      nfiles: 1
+    - path: artifacts/test_results
+      hash: md5
+      md5: 2622c1468a34ac14b1bdf475bbc0e3e4.dir
+      size: 27097
+      nfiles: 2
+    - path: data/preprocessed
+      hash: md5
+      md5: 450da68da5f9628046e4aa0bd229d93b.dir
+      size: 1674874
+      nfiles: 4
+    - path: src/components/inference.py
+      hash: md5
+      md5: afb6645169149f5f15fe146ff9a6b893
+      size: 9116
+    - path: src/components/model.py
+      hash: md5
+      md5: 063d2a531ab44170b33b3a75c926555c
+      size: 2498
+    - path: src/pipelines/inference_pipeline.py
+      hash: md5
+      md5: eea2533d91d756edf749b009a1a2ffc5
+      size: 329
+    params:
+      params.yaml:
+        inference.force_push: false
+        inference.model_name: lightgcn_best.pth
+        inference.production_dir: production
+        inference.promotion_thresholds:
+          min_recall_at_10: 0.2
+          min_ndcg_at_10: 0.18
+          min_hit_rate_at_10: 0.2
+          min_percent_users_with_hit: 60.0
+        training.embedding_dim: 64
+        training.num_layers: 3
+    outs:
+    - path: production
+      hash: md5
+      md5: 27509fa9ed6bfee9e62d563070243ee2.dir
+      size: 2277941
+      nfiles: 11
